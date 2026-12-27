@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coda's Codes // Python Script Registry</title>
+  <style>
+    :root {
+      --bg-void: #050706;
+      --bg-panel: rgba(12, 16, 14, 0.92);
+      --bg-card: rgba(17, 22, 20, 0.94);
+      --silver-bright: #dce3e0;
+      --silver-mid: #9aa7a1;
+      --silver-dim: #5d6963;
+      --matrix-bright: #39ff88;
+      --matrix-mid: #16b85c;
+      --matrix-dim: rgba(57, 255, 136, 0.16);
+      --danger: #ff5c77;
+      --border-silver: rgba(180, 195, 188, 0.25);
+      --border-matrix: rgba(57, 255, 136, 0.42);
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-void);
+      color: var(--silver-bright);
+      font-family: var(--mono);
+      overflow-x: hidden;
+    }
+
+    #syntax-rain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none !important;
+      user-select: none;
+      opacity: 0.42;
+    }
+
+    .app-shell {
+      position: relative;
+      isolation: isolate;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 18px 84px;
+      pointer-events: auto;
+    }
+
+    .app-shell.drag-over {
+      outline: 2px dashed var(--matrix-bright);
+      outline-offset: -8px;
+      border-radius: var(--radius);
+      background: rgba(57, 255, 136, 0.04);
+    }
+
+    .drop-zone {
+      border: 1.5px dashed var(--border-matrix);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: rgba(7, 12, 10, 0.88);
+      color: var(--silver-mid);
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .drop-zone strong {
+      color: var(--matrix-bright);
+    }
+
+    .drop-zone.drag-over,
+    textarea.code-input.drag-over {
+      border-color: var(--matrix-bright) !important;
+      background: rgba(57, 255, 136, 0.12) !important;
+      color: var(--silver-bright);
+      box-shadow: 0 0 0 2px rgba(57, 255, 136, 0.22);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-silver);
+      border-top: 2px solid var(--matrix-bright);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
+      color: var(--matrix-bright);
+      text-shadow: 0 0 12px rgba(57, 255, 136, 0.25);
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--silver-mid);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button,
+    .btn-label {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.2;
+      padding: 8px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-silver);
+      background: rgba(25, 32, 29, 0.96);
+      color: var(--silver-bright);
+      cursor: pointer;
+      pointer-events: auto;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover,
+    .btn-label:hover {
+      border-color: var(--matrix-bright);
+      color: var(--matrix-bright);
+    }
+
+    button.primary {
+      border-color: var(--matrix-bright);
+      background: rgba(22, 184, 92, 0.18);
+      color: var(--matrix-bright);
+      font-weight: 600;
+    }
+
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    button.active {
+      border-color: var(--matrix-bright);
+      background: var(--matrix-dim);
+      color: var(--matrix-bright);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    input,
+    textarea,
+    select {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: var(--silver-bright);
+      background: rgba(9, 13, 11, 0.96);
+      border: 1px solid var(--border-silver);
+      border-radius: 7px;
+      padding: 10px 12px;
+      outline: none;
+      pointer-events: auto;
+    }
+
+    textarea.code-input {
+      min-height: 190px;
+      line-height: 1.45;
+      color: var(--matrix-bright);
+      tab-size: 4;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--matrix-bright);
+      box-shadow: 0 0 0 2px rgba(57, 255, 136, 0.14);
+    }
+
+    .file-input-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .tag-pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-silver);
+      background: rgba(14, 19, 17, 0.9);
+      color: var(--silver-mid);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .tag-pill.active {
+      border-color: var(--matrix-bright);
+      color: var(--matrix-bright);
+      background: var(--matrix-dim);
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-silver);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      color: var(--matrix-bright);
+      letter-spacing: 0.05em;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      color: var(--silver-mid);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .script-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-silver);
+      border-left: 3px solid var(--matrix-mid);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .script-name {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--matrix-bright);
+      word-break: break-word;
+    }
+
+    .script-path {
+      margin: 4px 0 0;
+      font-size: 0.73rem;
+      color: var(--silver-dim);
+      word-break: break-all;
+    }
+
+    .script-desc {
+      margin: 10px 0 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--silver-bright);
+      white-space: pre-wrap;
+    }
+
+    .script-example {
+      margin: 10px 0 0;
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid rgba(180, 195, 188, 0.22);
+      background: rgba(8, 12, 10, 0.88);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--silver-mid);
+      white-space: pre-wrap;
+    }
+
+    .script-example strong {
+      color: var(--matrix-bright);
+      font-weight: 600;
+    }
+
+    .script-code-wrap {
+      margin: 10px 0 0;
+      border-radius: 6px;
+      border: 1px solid var(--border-matrix);
+      background: #040705;
+      overflow: hidden;
+    }
+
+    .script-code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 0.7rem;
+      color: var(--matrix-bright);
+      background: rgba(57, 255, 136, 0.08);
+      border-bottom: 1px solid rgba(57, 255, 136, 0.22);
+    }
+
+    .script-code-header button {
+      padding: 3px 8px;
+      font-size: 0.69rem;
+    }
+
+    .script-code {
+      margin: 0;
+      padding: 10px 11px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--silver-bright);
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre;
+    }
+
+    .script-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-matrix);
+      color: var(--matrix-bright);
+      background: rgba(57, 255, 136, 0.08);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      border-top: 1px solid rgba(180, 195, 188, 0.14);
+      padding-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border: 1px solid var(--border-silver);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 0.82rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid rgba(180, 195, 188, 0.14);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--matrix-bright);
+      background: rgba(10, 14, 12, 0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      border: 1px dashed var(--border-silver);
+      border-radius: var(--radius);
+      color: var(--silver-mid);
+      background: var(--bg-panel);
+    }
+
+    .status-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px;
+      font-size: 0.75rem;
+      color: var(--silver-mid);
+      background: rgba(6, 9, 8, 0.96);
+      border-top: 1px solid var(--border-silver);
+    }
+
+    .status-bar strong {
+      color: var(--matrix-bright);
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="syntax-rain" aria-hidden="true"></canvas>
+
+  <div class="app-shell" id="app-shell">
+    <header>
+      <div class="brand">
+        <h1>CODA'S CODES // PYTHON SCRIPT REGISTRY</h1>
+        <p>Track filenames, explanations, real-world examples, full Python code, paths, and tags locally.</p>
+      </div>
+      <div class="header-actions">
+        <button id="toggle-form-btn" class="primary" type="button">+ Add Script</button>
+        <button id="load-samples-btn" type="button">Load Samples</button>
+        <button id="export-json-btn" type="button">Export JSON</button>
+        <button id="import-json-btn" type="button">Import JSON</button>
+        <input id="import-json-input" type="file" accept=".json,application/json" class="file-input-sr" />
+        <button id="toggle-rain-btn" class="active" type="button">Rain: ON</button>
+      </div>
+    </header>
+
+    <div id="registry-drop-zone" class="drop-zone" role="region" aria-label="Drag and drop script files">
+      <span><strong>Drag &amp; Drop:</strong> Drop <code>.py</code>, <code>.txt</code>, <code>.md</code>, or
+        <code>.json</code> files anywhere to load into the editor or import scripts.</span>
+      <button id="drop-browse-btn" type="button">Browse Files</button>
+      <input id="drop-file-input" type="file" accept=".py,.txt,.md,.json,text/plain,application/json" multiple
+        class="file-input-sr" />
+    </div>
+
+    <section id="editor-panel" class="panel hidden" aria-label="Script Editor">
+      <h2 id="editor-title">Add Python Script</h2>
+      <form id="script-form">
+        <input type="hidden" id="script-id" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="script-name">File Name *</label>
+            <input id="script-name" type="text" placeholder="e.g. safe_folder_delete.py" required />
+          </div>
+          <div class="field">
+            <label for="script-tags">Tags (comma-separated)</label>
+            <input id="script-tags" type="text" placeholder="filesystem, cleanup, macos" />
+          </div>
+          <div class="field full">
+            <label for="script-path">Folder / Path (optional)</label>
+            <input id="script-path" type="text" placeholder="e.g. ~/Projects/scripts/safe_folder_delete.py" />
+          </div>
+          <div class="field full">
+            <label for="script-desc">What This Script Does *</label>
+            <textarea id="script-desc" rows="4"
+              placeholder="Plain-English explanation of inputs, side effects, and purpose..." required></textarea>
+          </div>
+          <div class="field full">
+            <label for="script-example">Real-World Example (optional)</label>
+            <textarea id="script-example" rows="2"
+              placeholder="e.g. Run `python3 safe_folder_delete.py ~/Downloads` to clear leftover empty project folders after a sprint."></textarea>
+          </div>
+          <div class="field full">
+            <label for="script-code">Python Script Code (drag &amp; drop a .py file directly here too)</label>
+            <textarea id="script-code" class="code-input" rows="10"
+              placeholder="# Paste or drag-and-drop the actual .py script here..."></textarea>
+          </div>
+        </div>
+        <div class="header-actions" style="margin-top: 14px;">
+          <button class="primary" type="submit">Save Script</button>
+          <button id="cancel-edit-btn" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <input id="search-input" type="search"
+        placeholder="Search by file name, explanation, example, code, path, or tag..." />
+      <div class="header-actions">
+        <button id="view-cards-btn" class="active" type="button">Cards</button>
+        <button id="view-table-btn" type="button">Table</button>
+      </div>
+      <button id="clear-all-btn" class="danger" type="button">Clear All</button>
+    </div>
+
+    <div id="tag-bar" class="tag-bar" aria-label="Filter by tag"></div>
+
+    <main id="registry-container"></main>
+  </div>
+
+  <footer class="status-bar">
+    <span id="status-text">Initializing vault...</span>
+    <span><strong id="count-label">0</strong> scripts stored</span>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "codas_codes_py_registry_v1";
+      const PREFS_KEY = "codas_codes_py_prefs_v1";
+      const DRAFT_KEY = "codas_codes_py_draft_v1";
+      const DB_NAME = "codas_codes_registry_db_v1";
+      const DB_VERSION = 1;
+      const STORE_SCRIPTS = "scripts";
+      const STORE_META = "meta";
+
+      const SAMPLE_SCRIPTS = [
+        {
+          id: "sample-1",
+          name: "safe_folder_delete.py",
+          path: "~/scripts/safe_folder_delete.py",
+          tags: ["filesystem", "macos", "safety"],
+          description: "Lists folders in a directory, checks whether a selected folder is empty (including hidden files), and requires typed confirmation before deletion.",
+          example: "Run `python3 safe_folder_delete.py ~/Desktop` to remove empty export folders without wiping active work.",
+          code: "from pathlib import Path\nimport os, shutil\n\ndef is_empty(folder: Path) -> bool:\n    with os.scandir(folder) as it:\n        return next(it, None) is None"
+        },
+        {
+          id: "sample-2",
+          name: "batch_rename_logs.py",
+          path: "~/scripts/batch_rename_logs.py",
+          tags: ["automation", "logs"],
+          description: "Normalizes log filenames with ISO timestamps and previews changes in dry-run mode before renaming.",
+          example: "Preview `server.log` -> `2026-12-23_server.log` before archiving a week of build logs.",
+          code: "from datetime import date\nfrom pathlib import Path\n\nfor p in Path('.').glob('*.log'):\n    print(p, '->', f'{date.today().isoformat()}_{p.name}')"
+        },
+        {
+          id: "sample-3",
+          name: "env_audit.py",
+          path: "~/scripts/env_audit.py",
+          tags: ["tooling", "python"],
+          description: "Checks active Python version, virtual environment path, and installed package drift for local projects.",
+          example: "Run inside a repo before opening a PR to confirm you aren't using global site-packages.",
+          code: "import sys\nprint('Python:', sys.version)\nprint('Prefix:', sys.prefix)"
+        }
+      ];
+
+      let db = null;
+      let scripts = [];
+      let activeTag = "ALL";
+      let viewMode = "cards";
+      let rainEnabled = true;
+      let draftTimer = null;
+
+      const els = {
+        appShell: document.getElementById("app-shell"),
+        dropZone: document.getElementById("registry-drop-zone"),
+        dropBrowseBtn: document.getElementById("drop-browse-btn"),
+        dropFileInput: document.getElementById("drop-file-input"),
+        editorPanel: document.getElementById("editor-panel"),
+        editorTitle: document.getElementById("editor-title"),
+        form: document.getElementById("script-form"),
+        idInput: document.getElementById("script-id"),
+        nameInput: document.getElementById("script-name"),
+        tagsInput: document.getElementById("script-tags"),
+        pathInput: document.getElementById("script-path"),
+        descInput: document.getElementById("script-desc"),
+        exampleInput: document.getElementById("script-example"),
+        codeInput: document.getElementById("script-code"),
+        toggleFormBtn: document.getElementById("toggle-form-btn"),
+        cancelEditBtn: document.getElementById("cancel-edit-btn"),
+        searchInput: document.getElementById("search-input"),
+        tagBar: document.getElementById("tag-bar"),
+        container: document.getElementById("registry-container"),
+        viewCardsBtn: document.getElementById("view-cards-btn"),
+        viewTableBtn: document.getElementById("view-table-btn"),
+        loadSamplesBtn: document.getElementById("load-samples-btn"),
+        exportJsonBtn: document.getElementById("export-json-btn"),
+        importJsonBtn: document.getElementById("import-json-btn"),
+        importJsonInput: document.getElementById("import-json-input"),
+        clearAllBtn: document.getElementById("clear-all-btn"),
+        toggleRainBtn: document.getElementById("toggle-rain-btn"),
+        statusText: document.getElementById("status-text"),
+        countLabel: document.getElementById("count-label")
+      };
+
+      function setStatus(msg) {
+        els.statusText.textContent = msg;
+      }
+
+      function normalizeScript(row, i) {
+        return {
+          id: String((row && row.id) || `py-${Date.now()}-${i}`),
+          name: String((row && row.name) || "").trim(),
+          path: row && typeof row.path === "string" ? row.path.trim() : "",
+          tags: Array.isArray(row && row.tags)
+            ? row.tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean)
+            : [],
+          description: row && typeof row.description === "string" ? row.description.trim() : "",
+          example: row && typeof row.example === "string" ? row.example.trim() : "",
+          code: row && typeof row.code === "string" ? row.code : "",
+          updatedAt: Number((row && row.updatedAt) || Date.now() - i)
+        };
+      }
+
+      function readLocalScripts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed)
+            ? parsed.filter((r) => r && typeof r.name === "string").map(normalizeScript)
+            : [];
+        } catch (_err) {
+          return [];
+        }
+      }
+
+      function writeLocalScripts(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (_err) {
+          // Quota/private-mode fallback handled by IndexedDB
+        }
+      }
+
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) {
+            reject(new Error("IndexedDB unavailable"));
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (event) => {
+            const database = event.target.result;
+            if (!database.objectStoreNames.contains(STORE_SCRIPTS)) {
+              database.createObjectStore(STORE_SCRIPTS, { keyPath: "id" });
+            }
+            if (!database.objectStoreNames.contains(STORE_META)) {
+              database.createObjectStore(STORE_META, { keyPath: "key" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error("IndexedDB open error"));
+        });
+      }
+
+      function dbGetAllScripts() {
+        if (!db) return Promise.resolve([]);
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_SCRIPTS, "readonly");
+            const req = tx.objectStore(STORE_SCRIPTS).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => resolve([]);
+          } catch (_err) {
+            resolve([]);
+          }
+        });
+      }
+
+      function dbPutMeta(key, value) {
+        if (!db) return Promise.resolve();
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_META, "readwrite");
+            tx.objectStore(STORE_META).put({ key, value });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_err) {
+            resolve();
+          }
+        });
+      }
+
+      function dbGetMeta(key) {
+        if (!db) return Promise.resolve(null);
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_META, "readonly");
+            const req = tx.objectStore(STORE_META).get(key);
+            req.onsuccess = () => resolve(req.result ? req.result.value : null);
+            req.onerror = () => resolve(null);
+          } catch (_err) {
+            resolve(null);
+          }
+        });
+      }
+
+      function dbDeleteMeta(key) {
+        if (!db) return Promise.resolve();
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_META, "readwrite");
+            tx.objectStore(STORE_META).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_err) {
+            resolve();
+          }
+        });
+      }
+
+      function dbReplaceAllScripts(list) {
+        if (!db) return Promise.resolve(false);
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_SCRIPTS, "readwrite");
+            const store = tx.objectStore(STORE_SCRIPTS);
+            store.clear();
+            list.forEach((item) => store.put(item));
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_err) {
+            resolve(false);
+          }
+        });
+      }
+
+      async function saveScripts() {
+        writeLocalScripts(scripts);
+        if (db) {
+          await dbReplaceAllScripts(scripts);
+        }
+      }
+
+      function readLocalPrefs() {
+        try {
+          const raw = localStorage.getItem(PREFS_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      async function savePrefs() {
+        const prefs = {
+          viewMode,
+          activeTag,
+          rainEnabled
+        };
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch (_err) {
+          // Ignore storage errors
+        }
+        await dbPutMeta("prefs", prefs);
+      }
+
+      function readLocalDraft() {
+        try {
+          const raw = localStorage.getItem(DRAFT_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      function collectDraft() {
+        if (els.editorPanel.classList.contains("hidden")) return null;
+        const draft = {
+          id: els.idInput.value,
+          name: els.nameInput.value,
+          tags: els.tagsInput.value,
+          path: els.pathInput.value,
+          description: els.descInput.value,
+          example: els.exampleInput.value,
+          code: els.codeInput.value
+        };
+        const hasContent = Object.values(draft).some((v) => String(v || "").trim().length > 0);
+        return hasContent ? draft : null;
+      }
+
+      async function persistDraftNow() {
+        const draft = collectDraft();
+        if (!draft) {
+          await clearDraft();
+          return;
+        }
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (_err) {
+          // Ignore
+        }
+        await dbPutMeta("draft", draft);
+      }
+
+      function scheduleDraftSave() {
+        if (draftTimer) clearTimeout(draftTimer);
+        draftTimer = setTimeout(() => {
+          persistDraftNow();
+        }, 250);
+      }
+
+      async function clearDraft() {
+        if (draftTimer) {
+          clearTimeout(draftTimer);
+          draftTimer = null;
+        }
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch (_err) {
+          // Ignore
+        }
+        await dbDeleteMeta("draft");
+      }
+
+      function applyViewModeButtons() {
+        els.viewCardsBtn.classList.toggle("active", viewMode === "cards");
+        els.viewTableBtn.classList.toggle("active", viewMode === "table");
+      }
+
+      function applyRainButton() {
+        els.toggleRainBtn.textContent = rainEnabled ? "Rain: ON" : "Rain: OFF";
+        els.toggleRainBtn.classList.toggle("active", rainEnabled);
+        if (!rainEnabled && typeof ctx !== "undefined") {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function parseTags(raw) {
+        return raw
+          .split(",")
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+      }
+
+      function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(reader.error || new Error("File read failed"));
+          reader.readAsText(file);
+        });
+      }
+
+      async function ingestDroppedFiles(fileList, targetCodeOnly) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        let importedCount = 0;
+        let loadedDraft = false;
+
+        for (let i = 0; i < files.length; i += 1) {
+          const file = files[i];
+          const lower = file.name.toLowerCase();
+          const content = await readFileAsText(file);
+
+          if (lower.endsWith(".json") && !targetCodeOnly) {
+            try {
+              const parsed = JSON.parse(content);
+              if (Array.isArray(parsed)) {
+                const normalized = parsed
+                  .filter((row) => row && typeof row.name === "string")
+                  .map(normalizeScript);
+                scripts = normalized;
+                importedCount += normalized.length;
+                continue;
+              }
+            } catch (_err) {
+              // Fall through to treat as plain script text
+            }
+          }
+
+          if (targetCodeOnly || files.length === 1) {
+            openEditor(null, {
+              id: els.idInput.value || "",
+              name: els.nameInput.value || file.name,
+              tags: els.tagsInput.value || (lower.endsWith(".py") ? "python" : ""),
+              path: els.pathInput.value || file.name,
+              description: els.descInput.value || `Imported from ${file.name}.`,
+              example: els.exampleInput.value || "",
+              code: content
+            });
+            await persistDraftNow();
+            loadedDraft = true;
+          } else {
+            const entry = normalizeScript({
+              id: "py-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 6),
+              name: file.name,
+              path: file.name,
+              tags: lower.endsWith(".py") ? ["python"] : ["imported"],
+              description: `Imported from ${file.name}.`,
+              example: "",
+              code: content,
+              updatedAt: Date.now() + i
+            }, i);
+            scripts.unshift(entry);
+            importedCount += 1;
+          }
+        }
+
+        if (importedCount > 0) {
+          await saveScripts();
+          renderRegistry();
+          setStatus(`Imported ${importedCount} script(s) from dropped file(s)`);
+        } else if (loadedDraft) {
+          setStatus(`Loaded ${files[0].name} into editor draft`);
+        }
+      }
+
+      function initDragAndDrop() {
+        const hasFiles = (e) => {
+          const dt = e.dataTransfer;
+          if (!dt) return false;
+          if (dt.types && Array.from(dt.types).includes("Files")) return true;
+          return !!(dt.files && dt.files.length > 0);
+        };
+
+        let dragDepth = 0;
+
+        window.addEventListener("dragenter", (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          dragDepth += 1;
+          els.appShell.classList.add("drag-over");
+          els.dropZone.classList.add("drag-over");
+        });
+
+        window.addEventListener("dragover", (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+        });
+
+        window.addEventListener("dragleave", (e) => {
+          if (!hasFiles(e)) return;
+          dragDepth = Math.max(0, dragDepth - 1);
+          if (dragDepth === 0) {
+            els.appShell.classList.remove("drag-over");
+            els.dropZone.classList.remove("drag-over");
+          }
+        });
+
+        window.addEventListener("drop", async (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          dragDepth = 0;
+          els.appShell.classList.remove("drag-over");
+          els.dropZone.classList.remove("drag-over");
+          els.codeInput.classList.remove("drag-over");
+          const targetCodeOnly = e.target === els.codeInput;
+          await ingestDroppedFiles(e.dataTransfer.files, targetCodeOnly);
+        });
+
+        els.codeInput.addEventListener("dragover", (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          els.codeInput.classList.add("drag-over");
+        });
+
+        els.codeInput.addEventListener("dragleave", () => {
+          els.codeInput.classList.remove("drag-over");
+        });
+
+        els.dropBrowseBtn.addEventListener("click", () => {
+          els.dropFileInput.click();
+        });
+
+        els.dropFileInput.addEventListener("change", async (e) => {
+          if (e.target.files && e.target.files.length) {
+            await ingestDroppedFiles(e.target.files, false);
+            e.target.value = "";
+          }
+        });
+      }
+
+      function openEditor(item, draft) {
+        els.editorPanel.classList.remove("hidden");
+        if (draft) {
+          els.editorTitle.textContent = draft.id ? "Edit Python Script (Draft Restored)" : "Add Python Script (Draft Restored)";
+          els.idInput.value = draft.id || "";
+          els.nameInput.value = draft.name || "";
+          els.tagsInput.value = draft.tags || "";
+          els.pathInput.value = draft.path || "";
+          els.descInput.value = draft.description || "";
+          els.exampleInput.value = draft.example || "";
+          els.codeInput.value = draft.code || "";
+        } else if (item) {
+          els.editorTitle.textContent = "Edit Python Script";
+          els.idInput.value = item.id;
+          els.nameInput.value = item.name;
+          els.tagsInput.value = (item.tags || []).join(", ");
+          els.pathInput.value = item.path || "";
+          els.descInput.value = item.description || "";
+          els.exampleInput.value = item.example || "";
+          els.codeInput.value = item.code || "";
+        } else {
+          els.editorTitle.textContent = "Add Python Script";
+          els.form.reset();
+          els.idInput.value = "";
+        }
+        els.nameInput.focus();
+      }
+
+      async function closeEditor() {
+        els.editorPanel.classList.add("hidden");
+        els.form.reset();
+        els.idInput.value = "";
+        await clearDraft();
+      }
+
+      function getFilteredScripts() {
+        const q = els.searchInput.value.trim().toLowerCase();
+        return scripts.filter((item) => {
+          const matchesTag = activeTag === "ALL" || (item.tags || []).includes(activeTag);
+          if (!matchesTag) return false;
+          if (!q) return true;
+          const haystack = [
+            item.name || "",
+            item.path || "",
+            item.description || "",
+            item.example || "",
+            item.code || "",
+            (item.tags || []).join(" ")
+          ].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      function renderTags() {
+        const counts = new Map();
+        scripts.forEach((item) => {
+          (item.tags || []).forEach((tag) => {
+            counts.set(tag, (counts.get(tag) || 0) + 1);
+          });
+        });
+        const sortedTags = Array.from(counts.keys()).sort();
+        if (activeTag !== "ALL" && !counts.has(activeTag)) {
+          activeTag = "ALL";
+        }
+        const pills = [`<button class="tag-pill ${activeTag === "ALL" ? "active" : ""}" data-tag="ALL" type="button">ALL (${scripts.length})</button>`];
+        sortedTags.forEach((tag) => {
+          pills.push(`<button class="tag-pill ${activeTag === tag ? "active" : ""}" data-tag="${escapeHtml(tag)}" type="button">#${escapeHtml(tag)} (${counts.get(tag)})</button>`);
+        });
+        els.tagBar.innerHTML = pills.join("");
+      }
+
+      function renderCodeBlock(item) {
+        if (!item.code) return "";
+        return `
+          <div class="script-code-wrap">
+            <div class="script-code-header">
+              <span>PYTHON SCRIPT</span>
+              <button data-action="copy-code" data-id="${escapeHtml(item.id)}" type="button">Copy Code</button>
+            </div>
+            <pre class="script-code"><code>${escapeHtml(item.code)}</code></pre>
+          </div>
+        `;
+      }
+
+      function renderRegistry() {
+        renderTags();
+        const filtered = getFilteredScripts();
+        els.countLabel.textContent = String(scripts.length);
+
+        if (filtered.length === 0) {
+          els.container.innerHTML = `<div class="empty-state">No scripts match the current filter. Click <strong>+ Add Script</strong>, drag &amp; drop a file, or click <strong>Load Samples</strong> to begin.</div>`;
+          return;
+        }
+
+        if (viewMode === "table") {
+          const rows = filtered.map((item) => {
+            const tagsHtml = (item.tags || []).map((t) => `<span class="badge">#${escapeHtml(t)}</span>`).join(" ");
+            const exampleHtml = item.example
+              ? `<div class="script-example"><strong>Example:</strong> ${escapeHtml(item.example)}</div>`
+              : "";
+            const codeHtml = renderCodeBlock(item);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(item.name)}</strong><div class="script-path">${escapeHtml(item.path || "")}</div></td>
+                <td>
+                  <div class="script-desc">${escapeHtml(item.description)}</div>
+                  ${exampleHtml}
+                  ${codeHtml}
+                </td>
+                <td>${tagsHtml || "—"}</td>
+                <td>
+                  <button data-action="edit" data-id="${escapeHtml(item.id)}" type="button">Edit</button>
+                  <button class="danger" data-action="delete" data-id="${escapeHtml(item.id)}" type="button">Delete</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+
+          els.container.innerHTML = `
+            <table>
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Explanation, Example & Code</th>
+                  <th>Tags</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `;
+          return;
+        }
+
+        const cards = filtered.map((item) => {
+          const tagsHtml = (item.tags || []).map((t) => `<span class="badge">#${escapeHtml(t)}</span>`).join("");
+          const exampleHtml = item.example
+            ? `<div class="script-example"><strong>Example:</strong> ${escapeHtml(item.example)}</div>`
+            : "";
+          const codeHtml = renderCodeBlock(item);
+          return `
+            <article class="script-card">
+              <div>
+                <h3 class="script-name">${escapeHtml(item.name)}</h3>
+                ${item.path ? `<div class="script-path">${escapeHtml(item.path)}</div>` : ""}
+                <p class="script-desc">${escapeHtml(item.description)}</p>
+                ${exampleHtml}
+                ${codeHtml}
+                ${tagsHtml ? `<div class="script-tags">${tagsHtml}</div>` : ""}
+              </div>
+              <div class="card-actions">
+                <button data-action="edit" data-id="${escapeHtml(item.id)}" type="button">Edit</button>
+                <button class="danger" data-action="delete" data-id="${escapeHtml(item.id)}" type="button">Delete</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        els.container.innerHTML = `<div class="cards-grid">${cards}</div>`;
+      }
+
+      async function hydrateVault() {
+        const localScripts = readLocalScripts();
+        const localPrefs = readLocalPrefs();
+        const localDraft = readLocalDraft();
+
+        if (localPrefs) {
+          if (localPrefs.viewMode === "table" || localPrefs.viewMode === "cards") viewMode = localPrefs.viewMode;
+          if (typeof localPrefs.activeTag === "string") activeTag = localPrefs.activeTag;
+          if (typeof localPrefs.rainEnabled === "boolean") rainEnabled = localPrefs.rainEnabled;
+        }
+
+        scripts = localScripts;
+        applyViewModeButtons();
+        applyRainButton();
+
+        try {
+          db = await openDb();
+          const [dbScripts, dbPrefs, dbDraft] = await Promise.all([
+            dbGetAllScripts(),
+            dbGetMeta("prefs"),
+            dbGetMeta("draft")
+          ]);
+
+          if (dbPrefs) {
+            if (dbPrefs.viewMode === "table" || dbPrefs.viewMode === "cards") viewMode = dbPrefs.viewMode;
+            if (typeof dbPrefs.activeTag === "string") activeTag = dbPrefs.activeTag;
+            if (typeof dbPrefs.rainEnabled === "boolean") rainEnabled = dbPrefs.rainEnabled;
+            applyViewModeButtons();
+            applyRainButton();
+          } else if (localPrefs) {
+            await dbPutMeta("prefs", { viewMode, activeTag, rainEnabled });
+          }
+
+          if (dbScripts.length > 0) {
+            scripts = dbScripts.filter((r) => r && typeof r.name === "string").map(normalizeScript);
+            writeLocalScripts(scripts);
+          } else if (localScripts.length > 0) {
+            await dbReplaceAllScripts(localScripts);
+          }
+
+          const draft = dbDraft || localDraft;
+          if (draft) {
+            openEditor(null, draft);
+          }
+
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            navigator.storage.persist().catch(() => { });
+          }
+
+          setStatus(`Vault synced: ${scripts.length} script(s) persisted in IndexedDB + localStorage`);
+        } catch (_err) {
+          if (localDraft) {
+            openEditor(null, localDraft);
+          }
+          setStatus(`Vault active (${scripts.length} script(s) in localStorage fallback)`);
+        }
+
+        renderRegistry();
+      }
+
+      els.toggleFormBtn.addEventListener("click", () => {
+        if (!els.editorPanel.classList.contains("hidden") && !els.idInput.value) {
+          closeEditor();
+        } else {
+          openEditor(null);
+        }
+      });
+
+      els.cancelEditBtn.addEventListener("click", closeEditor);
+
+      [els.nameInput, els.tagsInput, els.pathInput, els.descInput, els.exampleInput, els.codeInput].forEach((input) => {
+        input.addEventListener("input", scheduleDraftSave);
+      });
+
+      els.form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const name = els.nameInput.value.trim();
+        const description = els.descInput.value.trim();
+        if (!name || !description) return;
+
+        const entry = {
+          id: els.idInput.value || ("py-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7)),
+          name,
+          path: els.pathInput.value.trim(),
+          tags: parseTags(els.tagsInput.value),
+          description,
+          example: els.exampleInput.value.trim(),
+          code: els.codeInput.value,
+          updatedAt: Date.now()
+        };
+
+        const idx = scripts.findIndex((s) => s.id === entry.id);
+        if (idx >= 0) {
+          scripts[idx] = entry;
+          setStatus(`Saved & updated ${entry.name}`);
+        } else {
+          scripts.unshift(entry);
+          setStatus(`Saved ${entry.name}`);
+        }
+
+        await saveScripts();
+        await closeEditor();
+        renderRegistry();
+      });
+
+      els.searchInput.addEventListener("input", renderRegistry);
+
+      els.tagBar.addEventListener("click", async (event) => {
+        const btn = event.target.closest("[data-tag]");
+        if (!btn) return;
+        activeTag = btn.getAttribute("data-tag");
+        await savePrefs();
+        renderRegistry();
+      });
+
+      els.container.addEventListener("click", async (event) => {
+        const btn = event.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        const item = scripts.find((s) => s.id === id);
+        if (!item) return;
+
+        if (action === "copy-code") {
+          const text = item.code || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              () => setStatus(`Copied code for ${item.name}`),
+              () => setStatus("Clipboard copy blocked by browser")
+            );
+          } else {
+            setStatus("Clipboard API unavailable");
+          }
+        } else if (action === "edit") {
+          openEditor(item);
+        } else if (action === "delete") {
+          if (window.confirm(`Delete "${item.name}" from the registry?`)) {
+            scripts = scripts.filter((s) => s.id !== id);
+            await saveScripts();
+            renderRegistry();
+            setStatus(`Deleted ${item.name}`);
+          }
+        }
+      });
+
+      els.viewCardsBtn.addEventListener("click", async () => {
+        viewMode = "cards";
+        applyViewModeButtons();
+        await savePrefs();
+        renderRegistry();
+      });
+
+      els.viewTableBtn.addEventListener("click", async () => {
+        viewMode = "table";
+        applyViewModeButtons();
+        await savePrefs();
+        renderRegistry();
+      });
+
+      els.loadSamplesBtn.addEventListener("click", async () => {
+        const existingNames = new Set(scripts.map((s) => s.name));
+        let added = 0;
+        SAMPLE_SCRIPTS.forEach((sample) => {
+          if (!existingNames.has(sample.name)) {
+            scripts.push({ ...sample, id: sample.id + "-" + Date.now() + "-" + added, updatedAt: Date.now() });
+            added += 1;
+          }
+        });
+        await saveScripts();
+        renderRegistry();
+        setStatus(`Loaded & saved ${added} sample script(s)`);
+      });
+
+      els.exportJsonBtn.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(scripts, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "codas-codes-python-scripts.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus(`Exported ${scripts.length} script(s) to JSON`);
+      });
+
+      els.importJsonBtn.addEventListener("click", () => {
+        els.importJsonInput.click();
+      });
+
+      els.importJsonInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const imported = JSON.parse(String(reader.result || "[]"));
+            if (!Array.isArray(imported)) throw new Error("Expected JSON array");
+            const normalized = imported
+              .filter((row) => row && typeof row.name === "string")
+              .map(normalizeScript);
+            scripts = normalized;
+            await saveScripts();
+            renderRegistry();
+            setStatus(`Imported & saved ${scripts.length} script(s)`);
+          } catch (_err) {
+            setStatus("Import failed: invalid JSON format");
+          }
+          event.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      els.clearAllBtn.addEventListener("click", async () => {
+        if (scripts.length === 0) return;
+        if (window.confirm("Remove all stored scripts from local browser storage?")) {
+          scripts = [];
+          await saveScripts();
+          renderRegistry();
+          setStatus("Cleared all stored scripts");
+        }
+      });
+
+      // Python syntax symbol background rain
+      const canvas = document.getElementById("syntax-rain");
+      const ctx = canvas.getContext("2d");
+      const tokens = ["def", "()", "[]", "{}", ":", "->", "==", "!=", "import", "async", "await", "yield", "lambda", "self", "try", "except", "@", "#"];
+      let columns = 0;
+      let drops = [];
+      const fontSize = 16;
+
+      function resizeRain() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        columns = Math.max(1, Math.floor(canvas.width / 44));
+        drops = Array.from({ length: columns }, () => Math.random() * (canvas.height / fontSize));
+      }
+
+      function drawRain() {
+        if (!rainEnabled) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          return;
+        }
+        ctx.fillStyle = "rgba(5, 7, 6, 0.14)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.font = `${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+
+        for (let i = 0; i < drops.length; i += 1) {
+          const token = tokens[Math.floor(Math.random() * tokens.length)];
+          const x = i * 44 + 6;
+          const y = drops[i] * fontSize;
+          ctx.fillStyle = i % 3 === 0 ? "rgba(180, 195, 188, 0.55)" : "rgba(57, 255, 136, 0.72)";
+          ctx.fillText(token, x, y);
+
+          if (y > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          } else {
+            drops[i] += 0.45;
+          }
+        }
+      }
+
+      els.toggleRainBtn.addEventListener("click", async () => {
+        rainEnabled = !rainEnabled;
+        applyRainButton();
+        await savePrefs();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          persistDraftNow();
+          writeLocalScripts(scripts);
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        persistDraftNow();
+        writeLocalScripts(scripts);
+      });
+
+      window.addEventListener("resize", resizeRain);
+      resizeRain();
+      setInterval(drawRain, 55);
+      initDragAndDrop();
+      hydrateVault();
+    })();
+  </script>
+</body>
+
+</html>
